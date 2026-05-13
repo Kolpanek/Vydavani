@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vydávání">
+<meta name="theme-color" content="#1a1a2e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Vydávání</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #0f0f1a;
+    --surface: #1a1a2e;
+    --surface2: #252540;
+    --accent: #7c6af7;
+    --accent-dim: #3d3680;
+    --green: #3dd68c;
+    --green-dim: #1a4a35;
+    --red: #f76c6c;
+    --red-dim: #4a1a1a;
+    --amber: #f7c26c;
+    --amber-dim: #4a3a1a;
+    --text: #f0eff8;
+    --text-muted: #8888aa;
+    --border: rgba(255,255,255,0.08);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top, 12px) 0 env(safe-area-inset-bottom, 12px);
+  }
+
+  .app {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    max-width: 430px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 16px 16px 20px;
+    gap: 14px;
+    overflow-y: auto;
+  }
+
+  .app-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 0 8px;
+  }
+
+  .app-icon {
+    width: 36px; height: 36px;
+    background: var(--accent-dim);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .app-title { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
+
+  .app-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    margin-left: auto;
+  }
+
+  .inputs-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .input-row {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .input-row + .input-row { border-top: 1px solid var(--border); }
+
+  .input-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .input-icon.price { background: rgba(124, 106, 247, 0.15); }
+  .input-icon.paid  { background: rgba(61, 214, 140, 0.15); }
+
+  .input-label { font-size: 13px; color: var(--text-muted); flex: 1; }
+
+  .input-field { display: flex; align-items: center; gap: 4px; }
+
+  .input-field input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 17px;
+    font-weight: 500;
+    width: 100px;
+    padding: 8px 10px;
+    text-align: right;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .input-field input:focus { border-color: var(--accent); }
+  .input-field span { font-size: 13px; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .summary-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 10px;
+    text-align: center;
+  }
+
+  .summary-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.3px;
+  }
+
+  .summary-val {
+    font-size: 17px;
+    font-weight: 600;
+    font-family: 'DM Mono', monospace;
+    transition: color 0.2s;
+  }
+
+  .status-bar {
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    transition: all 0.25s;
+    display: none;
+    letter-spacing: 0.1px;
+  }
+
+  .status-bar.ok   { display: block; background: var(--green-dim); color: var(--green); border: 1px solid rgba(61,214,140,0.2); }
+  .status-bar.err  { display: block; background: var(--red-dim);   color: var(--red);   border: 1px solid rgba(247,108,108,0.2); }
+  .status-bar.warn { display: block; background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(247,194,108,0.2); }
+
+  .section-label {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-muted);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 0 2px;
+  }
+
+  .denom-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .denom-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 14px 6px;
+    cursor: pointer;
+    transition: all 0.12s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .denom-btn:active {
+    transform: scale(0.94);
+    background: var(--accent-dim);
+    border-color: var(--accent);
+  }
+
+  .denom-btn .denom-val  { font-size: 15px; }
+  .denom-btn .denom-unit { font-size: 10px; color: var(--text-muted); }
+
+  .chips-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    min-height: 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .chips-header { display: flex; align-items: center; justify-content: space-between; }
+
+  .clear-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    padding: 2px 4px;
+    border-radius: 6px;
+    transition: color 0.15s;
+  }
+
+  .clear-btn:active { color: var(--red); }
+
+  .chips-list { display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px; }
+
+  .chip {
+    background: rgba(124, 106, 247, 0.15);
+    border: 1px solid rgba(124, 106, 247, 0.3);
+    border-radius: 8px;
+    color: #b0aaff;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: all 0.12s;
+    display: flex; align-items: center; gap: 5px;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .chip:active { opacity: 0.6; transform: scale(0.95); }
+  .chip-x { font-size: 11px; opacity: 0.6; }
+
+  .chips-empty {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-style: italic;
+    align-self: center;
+    margin: auto;
+  }
+
+  .suggest-btn {
+    background: var(--accent-dim);
+    border: 1px solid rgba(124,106,247,0.3);
+    border-radius: var(--radius-sm);
+    color: #c0b8ff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 13px;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.15s;
+    letter-spacing: 0.1px;
+  }
+
+  .suggest-btn:active { transform: scale(0.98); background: rgba(124,106,247,0.35); }
+
+  .suggestion {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: none;
+  }
+
+  .suggestion.visible { display: block; }
+
+  .suggestion-label {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-muted);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .suggestion-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .s-chip {
+    background: rgba(61, 214, 140, 0.12);
+    border: 1px solid rgba(61, 214, 140, 0.25);
+    border-radius: 8px;
+    color: var(--green);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 5px 12px;
+  }
+
+  /* Install banner */
+  #install-banner {
+    background: var(--accent-dim);
+    border: 1px solid rgba(124,106,247,0.3);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #install-banner.visible { display: flex; }
+
+  #install-banner span { flex: 1; font-size: 13px; color: #c0b8ff; }
+
+  #install-btn {
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 14px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  #dismiss-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="app-header">
+    <div class="app-icon">💰</div>
+    <div class="app-title">Vydávání</div>
+    <div class="app-sub" id="header-time"></div>
+  </div>
+
+  <!-- Install banner (Android Chrome) -->
+  <div id="install-banner">
+    <span>📲 Nainstalovat jako appku</span>
+    <button id="install-btn">Přidat</button>
+    <button id="dismiss-btn">×</button>
+  </div>
+
+  <!-- Inputs -->
+  <div class="inputs-card">
+    <div class="input-row">
+      <div class="input-icon price">🧾</div>
+      <div class="input-label">Cena objednávky</div>
+      <div class="input-field">
+        <input type="number" id="price" value="478" inputmode="decimal" min="0" step="0.01">
+        <span>Kč</span>
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="input-icon paid">💵</div>
+      <div class="input-label">Zákazník zaplatil</div>
+      <div class="input-field">
+        <input type="number" id="paid" value="654" inputmode="decimal" min="0" step="0.01">
+        <span>Kč</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary">
+    <div class="summary-item">
+      <div class="summary-label">vydat</div>
+      <div class="summary-val" id="s-correct" style="color: var(--text)">176</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-label">vydáno</div>
+      <div class="summary-val" id="s-given" style="color: var(--accent)">0</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-label">rozdíl</div>
+      <div class="summary-val" id="s-diff" style="color: var(--text-muted)">−176</div>
+    </div>
+  </div>
+
+  <!-- Status -->
+  <div class="status-bar" id="status-bar"></div>
+
+  <!-- Denominations -->
+  <div class="section-label">Vydávané mince a bankovky</div>
+  <div class="denom-grid" id="denom-grid"></div>
+
+  <!-- Issued chips -->
+  <div class="chips-area">
+    <div class="chips-header">
+      <div class="section-label">Vydáno</div>
+      <button class="clear-btn" onclick="clearAll()">Vymazat vše ✕</button>
+    </div>
+    <div class="chips-list" id="chips-list">
+      <span class="chips-empty">Zatím nic…</span>
+    </div>
+  </div>
+
+  <!-- Suggest -->
+  <button class="suggest-btn" onclick="suggest()">✦ Navrhnout ideální vydání</button>
+
+  <div class="suggestion" id="suggestion">
+    <div class="suggestion-label">Doporučené vydání</div>
+    <div class="suggestion-chips" id="suggestion-chips"></div>
+  </div>
+
+</div>
+
+<script>
+// Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// PWA install prompt
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').classList.add('visible');
+});
+
+document.getElementById('install-btn').onclick = async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-banner').classList.remove('visible');
+};
+
+document.getElementById('dismiss-btn').onclick = () => {
+  document.getElementById('install-banner').classList.remove('visible');
+};
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.remove('visible');
+});
+
+// Time
+function updateTime() {
+  const t = new Date();
+  document.getElementById('header-time').textContent =
+    t.getHours().toString().padStart(2,'0') + ':' + t.getMinutes().toString().padStart(2,'0');
+}
+updateTime(); setInterval(updateTime, 10000);
+
+// Denominations
+const DENOMS = [1,2,5,10,20,50,100,200,500,1000,2000,5000];
+let added = [];
+
+const grid = document.getElementById('denom-grid');
+DENOMS.forEach(d => {
+  const btn = document.createElement('button');
+  btn.className = 'denom-btn';
+  const label = d >= 1000 ? (d/1000) + 'k' : d.toString();
+  btn.innerHTML = `<span class="denom-val">${label}</span><span class="denom-unit">Kč</span>`;
+  btn.onclick = () => { added.push(d); render(); };
+  grid.appendChild(btn);
+});
+
+function getCorrect() {
+  const price = parseFloat(document.getElementById('price').value) || 0;
+  const paid  = parseFloat(document.getElementById('paid').value)  || 0;
+  return Math.round((paid - price) * 100) / 100;
+}
+
+function fmt(n) {
+  return (n % 1 === 0) ? n.toString() : n.toFixed(2).replace('.', ',');
+}
+
+function render() {
+  const correct = getCorrect();
+  const given   = Math.round(added.reduce((a,b) => a+b, 0) * 100) / 100;
+  const diff    = Math.round((given - correct) * 100) / 100;
+
+  document.getElementById('s-correct').textContent = fmt(correct);
+  document.getElementById('s-given').textContent   = fmt(given);
+
+  const diffEl = document.getElementById('s-diff');
+  diffEl.textContent = (diff >= 0 ? '+' : '') + fmt(diff);
+  diffEl.style.color = diff === 0 ? 'var(--green)' : diff > 0 ? 'var(--red)' : 'var(--amber)';
+
+  const list = document.getElementById('chips-list');
+  list.innerHTML = '';
+  if (added.length === 0) {
+    list.innerHTML = '<span class="chips-empty">Zatím nic…</span>';
+  } else {
+    added.forEach((v, i) => {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.innerHTML = `${v} Kč <span class="chip-x">✕</span>`;
+      chip.onclick = () => { added.splice(i, 1); render(); };
+      list.appendChild(chip);
+    });
+  }
+
+  const sb = document.getElementById('status-bar');
+  sb.className = 'status-bar';
+  if (correct < 0) {
+    sb.className = 'status-bar err'; sb.textContent = '⚠ Zákazník nezaplatil dost!';
+  } else if (added.length === 0) {
+    // hidden
+  } else if (diff === 0) {
+    sb.className = 'status-bar ok'; sb.textContent = '✓ Vydáno správně!';
+  } else if (diff > 0) {
+    sb.className = 'status-bar err'; sb.textContent = `⚠ Vydal jsi o ${fmt(diff)} Kč víc!`;
+  } else {
+    sb.className = 'status-bar warn'; sb.textContent = `Zbývá vydat ještě ${fmt(Math.abs(diff))} Kč`;
+  }
+
+  document.getElementById('suggestion').classList.remove('visible');
+}
+
+function clearAll() { added = []; render(); }
+
+function suggest() {
+  const correct = getCorrect();
+  if (correct <= 0) return;
+  let rem = Math.round(correct * 100);
+  const breakdown = [];
+  for (let i = DENOMS.length - 1; i >= 0; i--) {
+    const d = DENOMS[i];
+    const cnt = Math.floor(rem / (d * 100));
+    if (cnt > 0) { breakdown.push({d, cnt}); rem -= cnt * d * 100; }
+  }
+  const el = document.getElementById('suggestion-chips');
+  el.innerHTML = '';
+  breakdown.forEach(({d, cnt}) => {
+    for (let k = 0; k < cnt; k++) {
+      const chip = document.createElement('span');
+      chip.className = 's-chip';
+      chip.textContent = d + ' Kč';
+      el.appendChild(chip);
+    }
+  });
+  document.getElementById('suggestion').classList.add('visible');
+}
+
+document.getElementById('price').addEventListener('input', render);
+document.getElementById('paid').addEventListener('input', render);
+render();
+</script>
+</body>
+</html>
